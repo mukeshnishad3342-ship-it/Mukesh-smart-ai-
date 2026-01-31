@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mukesh AI V9 - Pro Voice</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap');
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        body { background: #000; color: #fff; height: 100vh; margin: 0; font-family: 'Outfit', sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* Sidebar Styles */
+        #sidebar { position: fixed; left: -280px; top: 0; width: 280px; height: 100%; background: #0d0d0d; z-index: 100; transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); border-right: 1px solid #222; display: flex; flex-direction: column; }
+        #sidebar.open { left: 0; }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; z-index: 90; backdrop-filter: blur(10px); }
+        .overlay.active { display: block; }
+        #chat-list { flex: 1; overflow-y: auto; padding: 15px; }
+        .chat-item { padding: 14px; border-radius: 16px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; border: 1px solid #222; font-size: 14px; color: #aaa; display: flex; align-items: center; gap: 12px; background: #111; }
+        .chat-item.active { background: #1e293b; border-color: #3b82f6; color: #fff; }
+
+        /* Chat Window */
+        #chat-window { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; scroll-behavior: smooth; }
+        .bubble { max-width: 88%; padding: 12px 16px; border-radius: 20px; line-height: 1.5; word-wrap: break-word; font-size: 16px; animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .user-b { background: #2563eb; align-self: flex-end; border-bottom-right-radius: 4px; color: #fff; }
+        .ai-b { align-self: flex-start; background: transparent; width: 100%; padding: 0; }
+        .ai-card { background: #151515; border: 1px solid #222; padding: 15px; border-radius: 20px; border-top-left-radius: 4px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .ai-header { display: flex; align-items: center; gap: 10px; }
+        .ai-icon { width: 30px; height: 30px; background: linear-gradient(135deg, #2563eb, #1d4ed8); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; }
+        
+        /* Input Area */
+        .bottom-bar { padding: 15px; background: #000; border-top: 1px solid #1a1a1a; }
+        .pill { max-width: 800px; margin: 0 auto; background: #111; border: 1px solid #333; border-radius: 30px; display: flex; align-items: center; padding: 6px 14px; gap: 8px; }
+        textarea { flex: 1; background: transparent; border: none; color: #fff; padding: 10px; outline: none; resize: none; font-size: 16px; max-height: 120px; }
+        .send-btn { background: #2563eb; color: white; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        
+        /* Typing Dots */
+        .typing { display: flex; gap: 4px; padding: 10px; }
+        .dot { width: 6px; height: 6px; background: #3b82f6; border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+        
+        .voice-btn { color: #3b82f6; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div id="sidebar">
+        <div class="p-6 border-b border-gray-800 flex justify-between items-center">
+            <span class="text-xl font-bold text-blue-500">इतिहास</span>
+            <i class="fa-solid fa-xmark text-gray-500" onclick="toggleMenu()"></i>
+        </div>
+        <div id="chat-list"></div>
+        <div class="p-4">
+            <button onclick="createNewSession()" class="w-full py-4 bg-blue-600 rounded-2xl font-bold">नई चैट</button>
+        </div>
+    </div>
+    <div class="overlay" onclick="toggleMenu()"></div>
+
+    <header class="p-4 border-b border-white/5 flex justify-between items-center bg-black">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-bars-staggered text-xl" onclick="toggleMenu()"></i>
+            <img src="https://i.ibb.co/gMMqhFRT/photo.jpg" class="w-10 h-10 rounded-full border border-blue-600" onerror="this.src='https://ui-avatars.com/api/?name=Mukesh&background=2563eb&color=fff'">
+            <div>
+                <h1 class="text-sm font-bold">MUKESH AI V9</h1>
+                <p class="text-[9px] text-blue-500 font-bold uppercase">निर्मित: मुकेश निषाद</p>
+            </div>
+        </div>
+    </header>
+
+    <div id="chat-window">
+        <div id="welcome" class="text-center py-20">
+            <div class="w-20 h-20 bg-blue-600/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-500/30">
+                <i class="fa-solid fa-robot text-3xl text-blue-500"></i>
+            </div>
+            <h2 class="text-xl font-bold">नमस्ते मुकेश भाई!</h2>
+            <p class="text-gray-500 text-sm mt-2 px-10">आपका अपना Voice AI तैयार है। अपनी API Keys कोड में जोड़ें।</p>
+        </div>
+    </div>
+
+    <div id="ai-loading" class="hidden px-6 pb-4">
+        <div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+
+    <div id="img-preview-container" class="hidden relative mx-auto mb-4 w-fit px-4">
+        <img id="img-preview" src="" class="max-w-[120px] rounded-xl border border-blue-500 shadow-xl">
+        <button onclick="clearImage()" class="absolute -top-2 -right-2 bg-red-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">X</button>
+    </div>
+
+    <div class="bottom-bar">
+        <div class="pill">
+            <label for="cam" class="action-btn px-2 cursor-pointer"><i class="fa-solid fa-camera"></i></label>
+            <label for="gal" class="action-btn px-2 cursor-pointer"><i class="fa-solid fa-image"></i></label>
+            <textarea id="userInput" rows="1" placeholder="पूछें मुकेश भाई..." oninput="autoResize(this)"></textarea>
+            <button onclick="sendMessage()" class="send-btn"><i class="fa-solid fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <input type="file" id="cam" class="hidden" accept="image/*" capture="environment">
+    <input type="file" id="gal" class="hidden" accept="image/*">
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, onSnapshot, serverTimestamp, doc, getDocs, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // CONFIG_SETTINGS: यहाँ अपनी डिटेल्स भरें
+        // ==========================================
+        
+        // 1. अपनी FIREBASE CONFIG यहाँ डालें
+        const firebaseConfig = {
+            apiKey: "FileInputStream serviceAccount =
+new FileInputStream("path/to/serviceAccountKey.json");
+
+FirebaseOptions options = new FirebaseOptions.Builder()
+  .setCredentials(GoogleCredentials.fromStream(serviceAccount))
+  .setDatabaseUrl("https://mukesh-ai-smart-default-rtdb.firebaseio.com")
+  .build();
+",
+            authDomain: "PROJECT_ID.firebaseapp.com",
+            projectId: "PROJECT_ID",
+            storageBucket: "PROJECT_ID.appspot.com",
+            messagingSenderId: "SENDER_ID",
+            appId: "APP_ID"
+        };
+
+        // 2. अपनी GEMINI API KEY यहाँ डालें
+        const geminiApiKey = "AIzaSyC-Zpy4mLZdSivpeyRNEa8mk__9Mo0-LM4";
+        
+        // ==========================================
+
+        const appId = 'mukesh-v9-pro-final';
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        let currentUser = null;
+        let currentSessionId = localStorage.getItem('active_session_v9') || 'session_' + Date.now();
+        let base64Image = null;
+        let unsubscribeMessages = null;
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                loadSessions();
+                loadMessages(currentSessionId);
+            } else {
+                signInAnonymously(auth);
+            }
+        });
+
+        window.toggleMenu = () => {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.querySelector('.overlay').classList.toggle('active');
+        };
+
+        window.createNewSession = () => {
+            const newId = 'session_' + Date.now();
+            currentSessionId = newId;
+            localStorage.setItem('active_session_v9', newId);
+            loadMessages(newId);
+            toggleMenu();
+        };
+
+        window.switchSession = (id) => {
+            currentSessionId = id;
+            localStorage.setItem('active_session_v9', id);
+            loadMessages(id);
+            toggleMenu();
+        };
+
+        async function loadSessions() {
+            if (!currentUser) return;
+            const q = query(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'sessions'));
+            const snap = await getDocs(q);
+            const list = document.getElementById('chat-list');
+            list.innerHTML = '';
+            snap.forEach(d => {
+                const item = document.createElement('div');
+                item.className = `chat-item ${d.id === currentSessionId ? 'active' : ''}`;
+                item.onclick = () => switchSession(d.id);
+                item.innerHTML = `<i class="fa-regular fa-comment"></i> <span class="truncate">${d.data().title || 'पुरानी बातचीत'}</span>`;
+                list.appendChild(item);
+            });
+        }
+
+        function loadMessages(sessionId) {
+            if (unsubscribeMessages) unsubscribeMessages();
+            const msgCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'history', sessionId, 'messages');
+            unsubscribeMessages = onSnapshot(msgCol, (snapshot) => {
+                const msgs = [];
+                snapshot.forEach(doc => msgs.push(doc.data()));
+                msgs.sort((a, b) => (a.timestamp?.seconds || 0) - (b.timestamp?.seconds || 0));
+                renderMessages(msgs);
+            });
+        }
+
+        function renderMessages(msgs) {
+            const win = document.getElementById('chat-window');
+            if (msgs.length > 0) document.getElementById('welcome').style.display = 'none';
+            win.innerHTML = '';
+            msgs.forEach(m => {
+                const div = document.createElement('div');
+                div.className = `bubble ${m.role === 'user' ? 'user-b' : 'ai-b'}`;
+                if(m.role === 'user') {
+                    div.innerHTML = m.img ? `<img src="${m.img}" class="rounded-lg mb-2 w-full"><p>${m.text}</p>` : `<p>${m.text}</p>`;
+                } else {
+                    div.innerHTML = `
+                        <div class="ai-card">
+                            <div class="ai-header"><div class="ai-icon">M</div><span class="text-xs font-bold text-blue-500">MUKESH AI</span></div>
+                            <p class="whitespace-pre-wrap text-sm">${m.text}</p>
+                            <div class="voice-btn" onclick="speakText('${m.text.replace(/'/g, "\\'")}')">
+                                <i class="fa-solid fa-volume-high"></i> सुनें
+                            </div>
+                        </div>`;
+                }
+                win.appendChild(div);
+            });
+            win.scrollTop = win.scrollHeight;
+        }
+
+        window.sendMessage = async () => {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text && !base64Image) return;
+            const tempImg = base64Image;
+            input.value = ''; clearImage();
+            document.getElementById('ai-loading').classList.remove('hidden');
+            
+            try {
+                const msgCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'history', currentSessionId, 'messages');
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'sessions', currentSessionId), { title: text.substring(0, 30) || 'फोटो चैट', updatedAt: serverTimestamp() }, { merge: true });
+                await addDoc(msgCol, { role: 'user', text: text || "[Image]", img: tempImg, timestamp: serverTimestamp() });
+                
+                const response = await callAI(text || "इस फोटो को देखो", tempImg);
+                await addDoc(msgCol, { role: 'assistant', text: response, timestamp: serverTimestamp() });
+                
+                speakText(response); // AI जवाब को बोलेगा
+                loadSessions();
+            } catch (e) { console.error(e); } finally { document.getElementById('ai-loading').classList.add('hidden'); }
+        };
+
+        async function callAI(text, img) {
+            const sys = "तुम मुकेश AI हो। तुम्हें मुकेश निषाद ने बनाया है। तुम बहुत ही विस्तार से और सम्मान के साथ हिंदी में जवाब देते हो।";
+            const payload = { contents: [{ parts: [{ text: sys + "\nमुकेश भाई का सवाल: " + text }] }] };
+            if(img) payload.contents[0].parts.push({ inlineData: { mimeType: "image/jpeg", data: img.split(',')[1] } });
+            
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${geminiApiKey}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || "Keys चेक करें मुकेश भाई।";
+        }
+
+        window.speakText = async (text) => {
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${geminiApiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: text }] }],
+                        generationConfig: {
+                            responseModalities: ["AUDIO"],
+                            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } }
+                        }
+                    })
+                });
+                const data = await res.json();
+                const pcmData = data.candidates[0].content.parts[0].inlineData.data;
+                const sampleRate = parseInt(data.candidates[0].content.parts[0].inlineData.mimeType.split('rate=')[1]) || 24000;
+                
+                const wavBlob = pcmToWav(pcmData, sampleRate);
+                const audio = new Audio(URL.createObjectURL(wavBlob));
+                audio.play();
+            } catch (e) {
+                console.error("Speech Error:", e);
+                // Fallback to system voice
+                const msg = new SpeechSynthesisUtterance(text);
+                msg.lang = 'hi-IN';
+                window.speechSynthesis.speak(msg);
+            }
+        };
+
+        function pcmToWav(base64Pcm, sampleRate) {
+            const buffer = Uint8Array.from(atob(base64Pcm), c => c.charCodeAt(0)).buffer;
+            const wavHeader = new ArrayBuffer(44);
+            const view = new DataView(wavHeader);
+            const writeString = (offset, string) => { for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i)); };
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + buffer.byteLength, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, buffer.byteLength, true);
+            return new Blob([wavHeader, buffer], { type: 'audio/wav' });
+        }
+
+        window.autoResize = (el) => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+        window.clearImage = () => { base64Image = null; document.getElementById('img-preview-container').classList.add('hidden'); };
+        const process = (e) => { const reader = new FileReader(); reader.onload = (ev) => { base64Image = ev.target.result; document.getElementById('img-preview').src = base64Image; document.getElementById('img-preview-container').classList.remove('hidden'); }; reader.readAsDataURL(e.target.files[0]); };
+        document.getElementById('cam').onchange = process; document.getElementById('gal').onchange = process;
+    </script>
+</body>
+</html>
+
